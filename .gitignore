@@ -13,3 +13,4 @@ vault-search.env
 *.log
 .DS_Store
 __pycache__/
+*~
