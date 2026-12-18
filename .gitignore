@@ -1,0 +1,15 @@
+# Runtime, created by install.sh
+.venv/
+python/
+.uv-cache/
+
+# Data: the search index holds note text
+index/
+
+# Secrets: local settings and API key
+vault-search.env
+
+# Misc
+*.log
+.DS_Store
+__pycache__/

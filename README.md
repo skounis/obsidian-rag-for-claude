@@ -1,0 +1,97 @@
+# vault-search
+
+Semantic search over an Obsidian vault, served to Claude as a local MCP server.
+
+This repo is a thin, reproducible wrapper around [obsidian-notes-rag](https://pypi.org/project/obsidian-notes-rag/): it pins the version, keeps the app, its settings and its index in **one folder**, and gives one entry point (`run.sh`) for Claude and for the terminal.
+
+## How it works
+
+```
+Claude (any device) ──> Claude desktop app on this machine ──> run.sh serve (MCP server, stdio)
+                                                                   │
+                         vault .md files (read-only) ─────────────┤
+                         OpenAI embeddings API (text → vectors) <─┤
+                         index/ (SQLite + sqlite-vec, local) <────┘
+```
+
+- The Claude desktop app starts `run.sh` as a local MCP server. Nothing listens on the network.
+- The server reads the vault's Markdown files directly. Obsidian does not need to be running.
+- Note text and search queries are sent to OpenAI (`text-embedding-3-small`) to compute vectors. The vectors and chunk text are stored locally in `index/`.
+- MCP tools exposed: `search_notes`, `get_similar`, `get_note_context`, `get_note_graph`, `get_stats`, `reindex`.
+
+## Folder layout
+
+| Path | What | In git |
+| --- | --- | --- |
+| `pyproject.toml`, `uv.lock` | App definition, pinned dependencies | yes |
+| `install.sh` | Creates `python/`, `.venv/`, `index/` | yes |
+| `run.sh` | Entry point: loads settings, runs `obsidian-rag` | yes |
+| `vault-search.env.example` | Settings template | yes |
+| `claude-config.example.json` | Entry for Claude's MCP config | yes |
+| `vault-search.env` | Your settings and API key (chmod 600) | **no** |
+| `python/` | Python used only by this app | no |
+| `.venv/` | The installed app | no |
+| `index/` | Search index (contains note text) | **no** |
+| `.uv-cache/` | uv download cache | no |
+
+Outside this folder: `uv` itself (Homebrew) and one entry in Claude's config file.
+
+## Install (macOS)
+
+```bash
+brew install uv
+git clone <this repo> ~/Apps/vault-search
+cd ~/Apps/vault-search
+./install.sh
+```
+
+Then edit `vault-search.env`: set `OBSIDIAN_RAG_VAULT` and `OPENAI_API_KEY`.
+Create the OpenAI key with a low monthly budget limit.
+
+First run without `uv.lock`: `install.sh` resolves the dependencies and writes `uv.lock`. Commit it.
+
+## Build the index
+
+```bash
+./run.sh index
+./run.sh stats
+./run.sh search "a test query"
+```
+
+A full index re-embeds the whole vault: a few minutes and a few cents for ~2,000 notes.
+
+## Register in Claude (desktop app)
+
+Add the `vault-search` entry from `claude-config.example.json` to
+`~/Library/Application Support/Claude/claude_desktop_config.json`
+(merge it into the existing file; use the absolute path, `~` is not expanded).
+Quit Claude fully and reopen it. Settings → Developer (or Extensions) should list **vault-search · running**.
+
+## Keep the index fresh
+
+- `./run.sh index` and the `reindex` MCP tool re-embed **everything** each time. Don't run two at once.
+- `./run.sh watch` updates changed files one by one while it runs.
+- `./run.sh install-service` installs a macOS launchd watcher (starts at login). Check it with `./run.sh service-status`.
+
+## Update
+
+1. Change the version in `pyproject.toml` (or run `uv lock --upgrade-package obsidian-notes-rag`).
+2. `./install.sh`, test with `./run.sh search "..."`, commit `pyproject.toml` and `uv.lock`.
+3. Restart Claude.
+
+## Remove
+
+1. Delete the `vault-search` entry from Claude's config and restart Claude.
+2. If installed: `./run.sh uninstall-service`.
+3. `rm -rf ~/Apps/vault-search`. Optionally `brew uninstall uv`.
+4. Revoke the OpenAI key.
+
+## Troubleshooting
+
+| Symptom | Fix |
+| --- | --- |
+| Claude doesn't list vault-search | Check the JSON is valid and the path is absolute; quit Claude fully and reopen |
+| "vault-search is not installed" | `./install.sh` |
+| Missing credentials / 401 from OpenAI | Check `OPENAI_API_KEY` in `vault-search.env`, then restart Claude |
+| Results miss recent notes | `./run.sh index` or run `watch` |
+| Search unavailable from other devices | The machine is asleep or the Claude app is closed |

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "vault-search": {
+      "command": "/Users/YOUR_USER/Apps/vault-search/run.sh",
+      "args": ["serve"]
+    }
+  }
+}

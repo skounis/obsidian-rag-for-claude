@@ -1,0 +1,13 @@
+[project]
+name = "vault-search"
+version = "0.1.0"
+description = "Semantic search over an Obsidian vault, served to Claude as a local MCP server (wraps obsidian-notes-rag)."
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "obsidian-notes-rag==1.4.3",
+]
+
+[tool.uv]
+# This is an app definition, not a Python package to build.
+package = false
