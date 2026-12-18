@@ -25,6 +25,15 @@ fi
 
 mkdir -p index
 
+# The tool reads config.toml only from its platform config dir: link it to ours.
+CONF_DIR="$HOME/Library/Application Support/obsidian-notes-rag"
+mkdir -p "$CONF_DIR"
+if [ -e "$CONF_DIR/config.toml" ] && [ ! -L "$CONF_DIR/config.toml" ]; then
+  echo "Note: $CONF_DIR/config.toml exists and is not our link. Leaving it alone."
+else
+  ln -sfn "$APP_DIR/config.toml" "$CONF_DIR/config.toml"
+fi
+
 if [ ! -f vault-search.env ]; then
   cp vault-search.env.example vault-search.env
   echo "Created vault-search.env: edit it to set the vault path and API key."

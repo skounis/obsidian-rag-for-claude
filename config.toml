@@ -1,0 +1,15 @@
+# obsidian-notes-rag settings that can't be set with environment variables.
+# No secrets here: the vault path, provider and API key live in vault-search.env.
+# The tool reads this file from its platform config dir; on macOS:
+#   ~/Library/Application Support/obsidian-notes-rag/config.toml -> symlink to this file
+
+[indexer]
+# Folders to leave out of the index (in addition to .obsidian, .trash, attachments).
+# Python 3.12 path matching is not recursive, so list one pattern per depth.
+extra_exclude_patterns = [
+    "copilot/*",
+    "copilot/*/*",
+    "copilot/*/*/*",
+    "copilot/*/*/*/*",
+    "copilot/*/*/*/*/*",
+]

@@ -27,6 +27,7 @@ Claude (any device) ──> Claude desktop app on this machine ──> run.sh se
 | `install.sh` | Creates `python/`, `.venv/`, `index/` | yes |
 | `run.sh` | Entry point: loads settings, runs `obsidian-rag` | yes |
 | `vault-search.env.example` | Settings template | yes |
+| `config.toml` | Indexer settings, e.g. excluded folders (no secrets). Linked from `~/Library/Application Support/obsidian-notes-rag/config.toml` by `install.sh` | yes |
 | `claude-config.example.json` | Entry for Claude's MCP config | yes |
 | `vault-search.env` | Your settings and API key (chmod 600) | **no** |
 | `python/` | Python used only by this app | no |
@@ -34,7 +35,7 @@ Claude (any device) ──> Claude desktop app on this machine ──> run.sh se
 | `index/` | Search index (contains note text) | **no** |
 | `.uv-cache/` | uv download cache | no |
 
-Outside this folder: `uv` itself (Homebrew) and one entry in Claude's config file.
+Outside this folder: `uv` itself (Homebrew), one entry in Claude's config file, and a symlink to `config.toml` in the tool's config dir.
 
 ## Install (macOS)
 
@@ -70,6 +71,8 @@ Quit Claude fully and reopen it. Settings → Developer (or Extensions) should l
 ## Keep the index fresh
 
 - `./run.sh index` and the `reindex` MCP tool re-embed **everything** each time. Don't run two at once.
+- `index` only adds and updates: chunks of deleted or newly excluded notes stay in the index. Use `./run.sh index --clear` to rebuild it clean (same cost as a normal full index).
+- To exclude a folder, add patterns to `config.toml` (one per depth, see the comment there), then `./run.sh index --clear`.
 - `./run.sh watch` updates changed files one by one while it runs.
 - `./run.sh install-service` installs a macOS launchd watcher (starts at login). Check it with `./run.sh service-status`.
 
