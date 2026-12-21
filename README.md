@@ -1,10 +1,10 @@
-# vault-search
+# obsidian-rag-for-claude
 
 **Let Claude search your Obsidian vault by meaning, not only by keyword.**
 
-Claude is good at exploring files, but it has to guess the words you used. vault-search gives it a second way to look: describe what you remember, and it finds the notes that are about it, best match first.
+Claude is good at exploring files, but it has to guess the words you used. This project gives it a second way to look: describe what you remember, and it finds the notes that are about it, best match first.
 
-This is a small wrapper around [obsidian-notes-rag](https://github.com/proofgeist/obsidian-notes-rag), which does the real work of indexing and searching. vault-search adds:
+This is a small wrapper around [obsidian-notes-rag](https://github.com/proofgeist/obsidian-notes-rag), which does the real work of indexing and searching. This project adds:
 
 - **One folder** for the app, its settings, its own Python and the index
 - **Pinned versions**, so an update happens only when you choose
@@ -20,6 +20,14 @@ It runs on macOS and is in daily use on one Mac. Other systems are untested.
 - `index/` contains the text of your notes and `vault-search.env` contains your API key. Git ignores both. Keep it that way.
 
 obsidian-notes-rag also supports local models through Ollama and LM Studio. Set `OBSIDIAN_RAG_PROVIDER` to use one. This setup has only been tested with OpenAI.
+
+## What it looks like
+
+> **You:** What did I write about finding time to draw?
+>
+> **Claude** searches by meaning and finds a journal page that never uses the word "draw": *"Twenty minutes with the sketchbook before breakfast. It works better than evenings."* It answers and names the note.
+
+The example is made up, but this is the kind of question it is for.
 
 ## How it works
 
@@ -42,8 +50,8 @@ Obsidian doesn't need to be running.
 You need macOS, [uv](https://docs.astral.sh/uv/) (`brew install uv`), the Claude desktop app and an OpenAI API key.
 
 ```bash
-git clone https://github.com/skounis/vault-search.git ~/Apps/vault-search
-cd ~/Apps/vault-search
+git clone https://github.com/skounis/obsidian-rag-for-claude.git ~/Apps/obsidian-rag-for-claude
+cd ~/Apps/obsidian-rag-for-claude
 ./install.sh
 ```
 
@@ -65,12 +73,12 @@ As a guide, about 1,800 notes took just under half an hour and cost a few cents 
 
 1. Quit the Claude desktop app completely. It rewrites its settings file while it runs.
 2. Open `~/Library/Application Support/Claude/claude_desktop_config.json` and add the `vault-search` entry from [`claude-config.example.json`](claude-config.example.json). Use the full path to `run.sh`, because `~` doesn't work there.
-3. Open Claude again. **vault-search** should show as running in the developer settings.
+3. Open Claude again. **vault-search**, the name Claude uses for this tool, should show as running in the developer settings.
 
 This also covers Code sessions in the desktop app. If you use the `claude` command in a terminal, run this as well:
 
 ```bash
-claude mcp add -s user vault-search -- "$HOME/Apps/vault-search/run.sh" serve
+claude mcp add -s user vault-search -- "$HOME/Apps/obsidian-rag-for-claude/run.sh" serve
 ```
 
 Claude gets six tools: `search_notes`, `get_similar`, `get_note_context`, `get_note_graph`, `get_stats` and `reindex`.
@@ -121,7 +129,7 @@ Outside the folder there are only `uv`, the entry in Claude's settings, and a li
 
 1. Delete the `vault-search` entry from Claude's settings and restart Claude. If you added it for the terminal, run `claude mcp remove vault-search -s user`.
 2. Delete `~/Library/Application Support/obsidian-notes-rag/config.toml`.
-3. Delete the `vault-search` folder.
+3. Delete the `obsidian-rag-for-claude` folder.
 4. Revoke the OpenAI key.
 
 ## When something goes wrong
@@ -129,7 +137,7 @@ Outside the folder there are only `uv`, the entry in Claude's settings, and a li
 | Problem | Try this |
 | --- | --- |
 | Claude doesn't show vault-search | Check that the settings file is valid JSON and uses the full path. Quit Claude completely and reopen it |
-| "vault-search is not installed" | Run `./install.sh` |
+| "Not installed" | Run `./install.sh` |
 | Error 401 from OpenAI | Check the key in `vault-search.env`, then restart Claude |
 | Recent notes don't come up | Refresh the index, as above |
 | It doesn't work from your phone | The computer must be awake, with the Claude app open |

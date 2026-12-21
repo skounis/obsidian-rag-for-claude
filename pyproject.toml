@@ -1,5 +1,5 @@
 [project]
-name = "vault-search"
+name = "obsidian-rag-for-claude"
 version = "0.1.0"
 description = "Semantic search over an Obsidian vault, served to Claude as a local MCP server (wraps obsidian-notes-rag)."
 readme = "README.md"

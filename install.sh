@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install or update vault-search inside this folder.
+# Install or update everything inside this folder.
 # Creates python/ (Python for this app only), .venv/ (the app, from uv.lock)
 # and index/. Needs uv: brew install uv
 set -euo pipefail

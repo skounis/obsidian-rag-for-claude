@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "vault-search": {
-      "command": "/Users/YOUR_USER/Apps/vault-search/run.sh",
+      "command": "/Users/YOUR_USER/Apps/obsidian-rag-for-claude/run.sh",
       "args": ["serve"]
     }
   }
