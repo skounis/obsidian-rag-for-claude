@@ -66,15 +66,18 @@ A full index re-embeds the whole vault: a few minutes and a few cents for ~2,000
 Add the `vault-search` entry from `claude-config.example.json` to
 `~/Library/Application Support/Claude/claude_desktop_config.json`
 (merge it into the existing file; use the absolute path, `~` is not expanded).
-Quit Claude fully and reopen it. Settings → Developer (or Extensions) should list **vault-search · running**.
+Quit Claude fully **before** editing (it rewrites this file while it runs), then reopen it. Settings → Developer (or Extensions) should list **vault-search · running**.
+
+For Claude Code sessions on this machine, also run
+`claude mcp add -s user vault-search -- "$HOME/Apps/vault-search/run.sh" serve`.
 
 ## Keep the index fresh
 
 - `./run.sh index` and the `reindex` MCP tool re-embed **everything** each time. Don't run two at once.
 - `index` only adds and updates: chunks of deleted or newly excluded notes stay in the index. Use `./run.sh index --clear` to rebuild it clean (same cost as a normal full index).
 - To exclude a folder, add patterns to `config.toml` (one per depth, see the comment there), then `./run.sh index --clear`.
-- `./run.sh watch` updates changed files one by one while it runs.
-- `./run.sh install-service` installs a macOS launchd watcher (starts at login). Check it with `./run.sh service-status`.
+- `./run.sh watch` updates changed files one by one, but only while it runs: it doesn't catch up on earlier changes, and it ignores the exclusions in `config.toml`.
+- Don't use the tool's own `install-service`: it doesn't pass the OpenAI key from `vault-search.env`, and it writes files outside this folder.
 
 ## Update
 
@@ -85,7 +88,7 @@ Quit Claude fully and reopen it. Settings → Developer (or Extensions) should l
 ## Remove
 
 1. Delete the `vault-search` entry from Claude's config and restart Claude.
-2. If installed: `./run.sh uninstall-service`.
+2. If added: `claude mcp remove vault-search -s user`. Delete the `config.toml` link in `~/Library/Application Support/obsidian-notes-rag/`.
 3. `rm -rf ~/Apps/vault-search`. Optionally `brew uninstall uv`.
 4. Revoke the OpenAI key.
 
