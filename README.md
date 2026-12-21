@@ -89,7 +89,7 @@ Search by meaning is good at topics and half-remembered ideas. It is weak at nam
 
 > Use `search_notes` for topics and ideas. Use keyword search for names and exact terms. When unsure, use both, and cite the note.
 
-In my vault, a similarity of about 0.55 or more is usually on topic, and below about 0.45 is usually noise. Yours may differ.
+Don't judge a result by its score alone. In my vault, 0.55 or more is usually on topic, but when I asked in very different words from the note, the right one often scored only 0.3 to 0.45. Look at the first ten results and read the text.
 
 ## Keep the index fresh
 
