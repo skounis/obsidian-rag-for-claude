@@ -68,7 +68,7 @@ Add the `vault-search` entry from `claude-config.example.json` to
 (merge it into the existing file; use the absolute path, `~` is not expanded).
 Quit Claude fully **before** editing (it rewrites this file while it runs), then reopen it. Settings → Developer (or Extensions) should list **vault-search · running**.
 
-For Claude Code sessions on this machine, also run
+This covers the whole desktop app, including Code tab sessions. Only if you use the `claude` command in a terminal, also run
 `claude mcp add -s user vault-search -- "$HOME/Apps/vault-search/run.sh" serve`.
 
 ## Keep the index fresh
