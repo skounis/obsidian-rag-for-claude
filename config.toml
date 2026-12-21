@@ -5,6 +5,8 @@
 
 [indexer]
 # Folders to leave out of the index (in addition to .obsidian, .trash, attachments).
+# "copilot/" is an example: replace it with your own folders, then run
+# ./run.sh index --clear
 # Python 3.12 path matching is not recursive, so list one pattern per depth.
 extra_exclude_patterns = [
     "copilot/*",

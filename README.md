@@ -1,103 +1,139 @@
 # vault-search
 
-Semantic search over an Obsidian vault, served to Claude as a local MCP server.
+**Let Claude search your Obsidian vault by meaning, not only by keyword.**
 
-This repo is a thin, reproducible wrapper around [obsidian-notes-rag](https://pypi.org/project/obsidian-notes-rag/): it pins the version, keeps the app, its settings and its index in **one folder**, and gives one entry point (`run.sh`) for Claude and for the terminal.
+Claude is good at exploring files, but it has to guess the words you used. vault-search gives it a second way to look: describe what you remember, and it finds the notes that are about it, best match first.
+
+This is a small wrapper around [obsidian-notes-rag](https://github.com/proofgeist/obsidian-notes-rag), which does the real work of indexing and searching. vault-search adds:
+
+- **One folder** for the app, its settings, its own Python and the index
+- **Pinned versions**, so an update happens only when you choose
+- **One command**, `run.sh`, for both Claude and the terminal
+
+It runs on macOS and is in daily use on one Mac. Other systems are untested.
+
+## Privacy: read this first
+
+- The index stays on your computer. Nothing listens on the network.
+- **The text of your notes, and every search, is sent to OpenAI** to be turned into vectors. Check that you are allowed to share your notes before indexing work or client material.
+- The passages Claude finds become part of your conversation with Claude.
+- `index/` contains the text of your notes and `vault-search.env` contains your API key. Git ignores both. Keep it that way.
+
+obsidian-notes-rag also supports local models through Ollama and LM Studio. Set `OBSIDIAN_RAG_PROVIDER` to use one. This setup has only been tested with OpenAI.
 
 ## How it works
 
+```mermaid
+flowchart LR
+  C[Claude desktop app] -->|starts, asks| R[run.sh serve<br/>local MCP server]
+  V[(Vault<br/>Markdown files)] -->|read only| R
+  R <-->|text to vectors| O[OpenAI<br/>embeddings]
+  R <--> I[(index/<br/>SQLite)]
 ```
-Claude (any device) ──> Claude desktop app on this machine ──> run.sh serve (MCP server, stdio)
-                                                                   │
-                         vault .md files (read-only) ─────────────┤
-                         OpenAI embeddings API (text → vectors) <─┤
-                         index/ (SQLite + sqlite-vec, local) <────┘
-```
 
-- The Claude desktop app starts `run.sh` as a local MCP server. Nothing listens on the network.
-- The server reads the vault's Markdown files directly. Obsidian does not need to be running.
-- Note text and search queries are sent to OpenAI (`text-embedding-3-small`) to compute vectors. The vectors and chunk text are stored locally in `index/`.
-- MCP tools exposed: `search_notes`, `get_similar`, `get_note_context`, `get_note_graph`, `get_stats`, `reindex`.
+1. Indexing splits each note into passages and turns each passage into a vector, a list of numbers that stands for its meaning.
+2. A question is turned into a vector too, and the closest passages come back.
+3. Claude reads them and answers. It can still use its own keyword search alongside.
 
-## Folder layout
+Obsidian doesn't need to be running.
 
-| Path | What | In git |
-| --- | --- | --- |
-| `pyproject.toml`, `uv.lock` | App definition, pinned dependencies | yes |
-| `install.sh` | Creates `python/`, `.venv/`, `index/` | yes |
-| `run.sh` | Entry point: loads settings, runs `obsidian-rag` | yes |
-| `vault-search.env.example` | Settings template | yes |
-| `config.toml` | Indexer settings, e.g. excluded folders (no secrets). Linked from `~/Library/Application Support/obsidian-notes-rag/config.toml` by `install.sh` | yes |
-| `claude-config.example.json` | Entry for Claude's MCP config | yes |
-| `vault-search.env` | Your settings and API key (chmod 600) | **no** |
-| `python/` | Python used only by this app | no |
-| `.venv/` | The installed app | no |
-| `index/` | Search index (contains note text) | **no** |
-| `.uv-cache/` | uv download cache | no |
+## Install
 
-Outside this folder: `uv` itself (Homebrew), one entry in Claude's config file, and a symlink to `config.toml` in the tool's config dir.
-
-## Install (macOS)
+You need macOS, [uv](https://docs.astral.sh/uv/) (`brew install uv`), the Claude desktop app and an OpenAI API key.
 
 ```bash
-brew install uv
-git clone <this repo> ~/Apps/vault-search
+git clone https://github.com/skounis/vault-search.git ~/Apps/vault-search
 cd ~/Apps/vault-search
 ./install.sh
 ```
 
-Then edit `vault-search.env`: set `OBSIDIAN_RAG_VAULT` and `OPENAI_API_KEY`.
-Create the OpenAI key with a low monthly budget limit.
+Open `vault-search.env` and set your vault path (`OBSIDIAN_RAG_VAULT`) and your key (`OPENAI_API_KEY`). Give the key a low monthly budget limit.
 
-First run without `uv.lock`: `install.sh` resolves the dependencies and writes `uv.lock`. Commit it.
+`config.toml` lists the folders to leave out. It excludes `copilot/` by default, so change it to suit your vault before you index.
 
-## Build the index
+Build the index and try it:
 
 ```bash
 ./run.sh index
 ./run.sh stats
-./run.sh search "a test query"
+./run.sh search "what did I think about learning to draw"
 ```
 
-A full index re-embeds the whole vault: a few minutes and a few cents for ~2,000 notes.
+As a guide, about 1,800 notes took just under half an hour and cost a few cents at most.
 
-## Register in Claude (desktop app)
+## Connect Claude
 
-Add the `vault-search` entry from `claude-config.example.json` to
-`~/Library/Application Support/Claude/claude_desktop_config.json`
-(merge it into the existing file; use the absolute path, `~` is not expanded).
-Quit Claude fully **before** editing (it rewrites this file while it runs), then reopen it. Settings → Developer (or Extensions) should list **vault-search · running**.
+1. Quit the Claude desktop app completely. It rewrites its settings file while it runs.
+2. Open `~/Library/Application Support/Claude/claude_desktop_config.json` and add the `vault-search` entry from [`claude-config.example.json`](claude-config.example.json). Use the full path to `run.sh`, because `~` doesn't work there.
+3. Open Claude again. **vault-search** should show as running in the developer settings.
 
-This covers the whole desktop app, including Code tab sessions. Only if you use the `claude` command in a terminal, also run
-`claude mcp add -s user vault-search -- "$HOME/Apps/vault-search/run.sh" serve`.
+This also covers Code sessions in the desktop app. If you use the `claude` command in a terminal, run this as well:
+
+```bash
+claude mcp add -s user vault-search -- "$HOME/Apps/vault-search/run.sh" serve
+```
+
+Claude gets six tools: `search_notes`, `get_similar`, `get_note_context`, `get_note_graph`, `get_stats` and `reindex`.
+
+## Getting good answers
+
+Search by meaning is good at topics and half-remembered ideas. It is weak at names and exact terms, where plain keyword search does better. It helps to tell Claude so, for example in your project instructions:
+
+> Use `search_notes` for topics and ideas. Use keyword search for names and exact terms. When unsure, use both, and cite the note.
+
+In my vault, a similarity of about 0.55 or more is usually on topic, and below about 0.45 is usually noise. Yours may differ.
 
 ## Keep the index fresh
 
-- `./run.sh index` and the `reindex` MCP tool re-embed **everything** each time. Don't run two at once.
-- `index` only adds and updates: chunks of deleted or newly excluded notes stay in the index. Use `./run.sh index --clear` to rebuild it clean (same cost as a normal full index).
-- To exclude a folder, add patterns to `config.toml` (one per depth, see the comment there), then `./run.sh index --clear`.
-- `./run.sh watch` updates changed files one by one, but only while it runs: it doesn't catch up on earlier changes, and it ignores the exclusions in `config.toml`.
-- Don't use the tool's own `install-service`: it doesn't pass the OpenAI key from `vault-search.env`, and it writes files outside this folder.
+The index doesn't update itself. After you change notes, run one of these:
+
+| Command | What it does |
+| --- | --- |
+| `./run.sh index --path-filter "Journal/"` | Re-indexes one folder. The quickest way to catch up |
+| `./run.sh index` | Re-indexes every note |
+| `./run.sh index --clear` | Rebuilds from nothing. Use it after deleting notes or excluding a folder, because the other two keep old passages |
+| `./run.sh watch` | Follows changes while it runs. It doesn't catch up on earlier changes and ignores the exclusions in `config.toml` |
+
+Run only one at a time. Avoid the `install-service` command of obsidian-notes-rag here: it doesn't pass on the API key from `vault-search.env`.
+
+## What is in the folder
+
+| Path | What it is | In git |
+| --- | --- | --- |
+| `run.sh` | Loads your settings and runs the tool | yes |
+| `install.sh` | Creates everything below that isn't in git | yes |
+| `pyproject.toml`, `uv.lock` | The pinned versions | yes |
+| `config.toml` | Folders to leave out | yes |
+| `vault-search.env.example`, `claude-config.example.json` | Templates | yes |
+| `vault-search.env` | Your settings and API key | **no** |
+| `index/` | The search index, with note text | **no** |
+| `python/`, `.venv/`, `.uv-cache/` | Python, the installed tool, downloads | no |
+
+Outside the folder there are only `uv`, the entry in Claude's settings, and a link to `config.toml` in `~/Library/Application Support/obsidian-notes-rag/`.
 
 ## Update
 
-1. Change the version in `pyproject.toml` (or run `uv lock --upgrade-package obsidian-notes-rag`).
-2. `./install.sh`, test with `./run.sh search "..."`, commit `pyproject.toml` and `uv.lock`.
-3. Restart Claude.
+1. Change the version of `obsidian-notes-rag` in `pyproject.toml`.
+2. Run `uv lock`, then `./install.sh`.
+3. Try a search, then restart Claude.
 
 ## Remove
 
-1. Delete the `vault-search` entry from Claude's config and restart Claude.
-2. If added: `claude mcp remove vault-search -s user`. Delete the `config.toml` link in `~/Library/Application Support/obsidian-notes-rag/`.
-3. `rm -rf ~/Apps/vault-search`. Optionally `brew uninstall uv`.
+1. Delete the `vault-search` entry from Claude's settings and restart Claude. If you added it for the terminal, run `claude mcp remove vault-search -s user`.
+2. Delete `~/Library/Application Support/obsidian-notes-rag/config.toml`.
+3. Delete the `vault-search` folder.
 4. Revoke the OpenAI key.
 
-## Troubleshooting
+## When something goes wrong
 
-| Symptom | Fix |
+| Problem | Try this |
 | --- | --- |
-| Claude doesn't list vault-search | Check the JSON is valid and the path is absolute; quit Claude fully and reopen |
-| "vault-search is not installed" | `./install.sh` |
-| Missing credentials / 401 from OpenAI | Check `OPENAI_API_KEY` in `vault-search.env`, then restart Claude |
-| Results miss recent notes | `./run.sh index` or run `watch` |
-| Search unavailable from other devices | The machine is asleep or the Claude app is closed |
+| Claude doesn't show vault-search | Check that the settings file is valid JSON and uses the full path. Quit Claude completely and reopen it |
+| "vault-search is not installed" | Run `./install.sh` |
+| Error 401 from OpenAI | Check the key in `vault-search.env`, then restart Claude |
+| Recent notes don't come up | Refresh the index, as above |
+| It doesn't work from your phone | The computer must be awake, with the Claude app open |
+
+## Credits and licence
+
+The search itself is the work of the [obsidian-notes-rag](https://github.com/proofgeist/obsidian-notes-rag) authors (MIT licence). This wrapper is licensed under the [Apache License 2.0](LICENSE).
